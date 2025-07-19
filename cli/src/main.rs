@@ -69,5 +69,5 @@ fn main() {
 
     scene.render(&camera, &mut surface).unwrap();
 
-    surface.save("./foo.png", Format::Png).unwrap();
+    surface.save("./renders/foo.png", Format::Png).unwrap();
 }

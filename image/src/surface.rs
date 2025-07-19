@@ -40,6 +40,10 @@ impl Surface {
 
         let serialized_data = format.serialize(self)?;
 
+        let path = std::path::Path::new(path);
+        let prefix = path.parent().unwrap();
+        std::fs::create_dir_all(prefix).unwrap();
+
         let mut file = File::create(path).map_err(|e| e.to_string())?;
         file.write_all(&serialized_data)
             .map_err(|e| e.to_string())?;
