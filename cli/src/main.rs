@@ -58,14 +58,7 @@ fn main() {
         max_z = max_z.max(position.z);
     }
 
-    println!(
-        "Spheres bounding box: x: [{}, {}], y: [{}, {}], z: [{}, {}]",
-        min_x, max_x, min_y, max_y, min_z, max_z
-    );
-
     let camera_target = Vec3::new(min_x + max_x, min_y + max_y, min_z + max_z) / 2.0;
-
-    println!("Camera looking at: {:?}", camera_target);
 
     let camera = Camera::look_at(
         Vec3::new(0.0, 10.0, 0.0),
@@ -76,19 +69,5 @@ fn main() {
 
     scene.render(&camera, &mut surface).unwrap();
 
-    // for (i, pixel) in surface.pixels_mut().chunks_exact_mut(4).enumerate() {
-    //     let x = (i % 256) as u8;
-    //     let y = (i / 256) as u8;
-    //     let alpha = (x as f32) * (x as f32) + (y as f32) * (y as f32);
-    //     let alpha = (255 - alpha.sqrt().min(255.) as u8) / 2;
-    //     // Set pixel color based on position
-    //     pixel[0] = x; // Red
-    //     pixel[1] = y; // Green
-    //     pixel[2] = 255; // Blue
-    //     pixel[3] = 128 + alpha; // Alpha
-    //     pixel[3] = 255; // Alpha
-    // }
-
     surface.save("./foo.png", Format::Png).unwrap();
-    println!("Image saved successfully!");
 }

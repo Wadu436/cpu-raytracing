@@ -24,14 +24,14 @@ fn serialize_ppm(surface: &Surface) -> Result<Vec<u8>, String> {
     let pixels = surface.pixels();
 
     let mut data = Vec::new();
-    data.write(b"P6\n").unwrap(); // Writing to Vec<u8> cannot fail
-    data.write(format!("{} {}\n255\n", width, height).as_bytes())
+    data.write_all(b"P6\n").unwrap(); // Writing to Vec<u8> cannot fail
+    data.write_all(format!("{width} {height}\n255\n").as_bytes())
         .unwrap();
 
     for chunk in pixels.chunks_exact(4) {
-        data.write(&chunk[0..3]).unwrap(); // Write only RGB channels, ignore alpha
+        data.write_all(&chunk[0..3]).unwrap(); // Write only RGB channels, ignore alpha
     }
-    data.write(b"\n").unwrap(); // End of PPM file
+    data.write_all(b"\n").unwrap(); // End of PPM file
 
     Ok(data)
 }

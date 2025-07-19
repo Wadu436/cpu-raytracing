@@ -1,18 +1,26 @@
-FEATURES:
+RT FEATURES:
 
 - Lights
 - Reflections
 - Refractions
 - Skybox
-- Path tracing
-- BSDF
+- Path tracing + various optimizations
+- Simulate a real camera?
+
+MATERIALS:
+
+- Blinn Phong material
+- BSDF material
+
+OTHER:
+
+- Triangle meshes
+- Load scene from file
+- CLI interface
+- Thiserror (for the libs) / Eyre (for the cli)
 
 OPTIMIZATIONS:
 
 - AABB
 - SIMD
 - Multithreading (Rayon)
-
-CODE QUALITY:
-
-- Thiserror (for the libs) / Eyre (for the cli)

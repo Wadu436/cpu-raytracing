@@ -20,12 +20,18 @@ impl Camera {
         let up = right.cross(direction).normalize();
 
         Camera {
-            position: position,
+            position,
             direction,
             up,
             right,
             fov,
         }
+    }
+}
+
+impl Default for Scene {
+    fn default() -> Self {
+        Self::new()
     }
 }
 
@@ -97,7 +103,7 @@ impl Scene {
             }
         }
 
-        return closest_hit.map(|hit| hit.1);
+        closest_hit.map(|hit| hit.1)
     }
 }
 
@@ -155,7 +161,7 @@ impl Mesh {
 
                     Some(Intersection {
                         distance: t,
-                        normal: normal,
+                        normal,
                         uv: Vec2::new(u, v),
                     })
                 } else {
