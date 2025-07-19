@@ -3,7 +3,7 @@ use cpu_rt_math::Vec3;
 use cpu_rt_rendering::{Camera, Material, Mesh, Object};
 
 fn main() {
-    let mut surface = Surface::new(1024, 1024);
+    let mut surface = Surface::new(1280, 720);
 
     let spheres = [
         (Vec3::new(-4.0, -3.5, -16.0), 1.8, Vec3::new(0.1, 0.6, 0.2)),
@@ -61,10 +61,11 @@ fn main() {
     let camera_target = Vec3::new(min_x + max_x, min_y + max_y, min_z + max_z) / 2.0;
 
     let camera = Camera::look_at(
-        Vec3::new(0.0, 10.0, 0.0),
-        Vec3::new(0.0, 1.0, 0.0),
+        Vec3::new(-3.0, 10.0, 0.0),
         camera_target, // Look at the spheres
-        35.0,
+        Vec3::unit_y(),
+        surface.width() as f32 / surface.height() as f32,
+        45.0,
     );
 
     scene.render(&camera, &mut surface).unwrap();

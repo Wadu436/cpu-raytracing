@@ -1,32 +1,10 @@
 use cpu_rt_image::Surface;
 use cpu_rt_math::{Vec2, Vec3};
 
+use crate::camera::Camera;
+
 pub struct Scene {
     objects: Vec<Object>,
-}
-
-pub struct Camera {
-    position: Vec3,
-    direction: Vec3,
-    up: Vec3,
-    right: Vec3,
-    fov: f32, // Field of view in degrees
-}
-
-impl Camera {
-    pub fn look_at(position: Vec3, up: Vec3, target: Vec3, fov: f32) -> Self {
-        let direction = (target - position).normalize();
-        let right = direction.cross(up).normalize();
-        let up = right.cross(direction).normalize();
-
-        Camera {
-            position,
-            direction,
-            up,
-            right,
-            fov,
-        }
-    }
 }
 
 impl Default for Scene {
@@ -47,27 +25,13 @@ impl Scene {
     }
 
     pub fn render(&self, camera: &Camera, surface: &mut Surface) -> Result<(), String> {
-        // Initialize the camera
-        let aspect_ratio = surface.width() as f32 / surface.height() as f32;
-        let tan_fov = (camera.fov.to_radians() / 2.0).tan();
         // Iterate over each pixel in the surface
-
         for y in 0..surface.height() {
             for x in 0..surface.width() {
-                // Calculate the ray direction for the pixel
-                let pixel_ndc_x = (x as f32 + 0.5) / surface.width() as f32;
-                let pixel_ndc_y = (y as f32 + 0.5) / surface.height() as f32;
+                let ndc_x = 2.0 * x as f32 / surface.width() as f32 - 1.0;
+                let ndc_y = -2.0 * y as f32 / surface.height() as f32 + 1.0;
 
-                let pixel_screen_x = (2.0 * pixel_ndc_x - 1.0) * aspect_ratio * tan_fov;
-                let pixel_screen_y = (1.0 - 2.0 * pixel_ndc_y) * tan_fov;
-
-                let ray_direction =
-                    (camera.right * pixel_screen_x + camera.up * pixel_screen_y + camera.direction)
-                        .normalize();
-                let ray = Ray {
-                    origin: camera.position,
-                    direction: ray_direction,
-                };
+                let ray = camera.get_ray(ndc_x, ndc_y);
 
                 // Check for intersection with objects in the scene
                 if let Some(color) = self.cast_ray(&ray) {
@@ -107,9 +71,9 @@ impl Scene {
     }
 }
 
-struct Ray {
-    origin: Vec3,
-    direction: Vec3,
+pub struct Ray {
+    pub origin: Vec3,
+    pub direction: Vec3,
 }
 
 pub struct Object {
