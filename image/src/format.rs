@@ -28,10 +28,7 @@ fn serialize_ppm(surface: &Surface) -> Result<Vec<u8>, String> {
     data.write(format!("{} {}\n255\n", width, height).as_bytes())
         .unwrap();
 
-    for chunk in pixels {
-        if chunk.len() < 4 {
-            return Err("Pixel data is incomplete".to_string());
-        }
+    for chunk in pixels.chunks_exact(4) {
         data.write(&chunk[0..3]).unwrap(); // Write only RGB channels, ignore alpha
     }
     data.write(b"\n").unwrap(); // End of PPM file
@@ -39,7 +36,18 @@ fn serialize_ppm(surface: &Surface) -> Result<Vec<u8>, String> {
     Ok(data)
 }
 
-fn serialize_png(_surface: &Surface) -> Result<Vec<u8>, String> {
-    // Placeholder for PNG serialization logic
-    Err("PNG format is not implemented yet".to_string())
+fn serialize_png(surface: &Surface) -> Result<Vec<u8>, String> {
+    let mut output = Vec::new();
+    let mut encoder = png::Encoder::new(&mut output, surface.width(), surface.height());
+    encoder.set_color(png::ColorType::Rgba);
+    encoder.set_depth(png::BitDepth::Eight);
+    encoder.set_source_gamma(png::ScaledFloat::new(1.0 / 2.2)); // 1.0 / 2.2, unscaled, but rounded
+    encoder.set_compression(png::Compression::Best);
+
+    let mut writer = encoder.write_header().unwrap();
+    writer.write_image_data(surface.pixels()).unwrap();
+
+    writer.finish().unwrap();
+
+    Ok(output)
 }

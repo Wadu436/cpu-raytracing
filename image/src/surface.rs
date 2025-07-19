@@ -25,12 +25,12 @@ impl Surface {
         self.height
     }
 
-    pub fn pixels(&self) -> impl Iterator<Item = &[u8]> {
-        (&self.pixels).chunks_exact(4)
+    pub fn pixels(&self) -> &[u8] {
+        &self.pixels
     }
 
-    pub fn pixels_mut(&mut self) -> impl Iterator<Item = &mut [u8]> {
-        (&mut self.pixels).chunks_exact_mut(4)
+    pub fn pixels_mut(&mut self) -> &mut [u8] {
+        &mut self.pixels
     }
 
     // Save the file as a

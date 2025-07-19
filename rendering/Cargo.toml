@@ -4,3 +4,5 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
+cpu-rt-image = { version = "0.1.0", path = "../image" }
+cpu-rt-math = { version = "0.1.0", path = "../math" }
