@@ -1,9 +1,10 @@
 use cpu_rt_image::{Format, Surface};
 use cpu_rt_math::Vec3;
-use cpu_rt_rendering::{Camera, Material, Mesh, Object};
+use cpu_rt_rendering::{Camera, Light, Material, Mesh, Object};
 
 fn main() {
     let mut surface = Surface::new(1280, 720);
+    // let mut surface = Surface::new(1920, 1080);
 
     let spheres = [
         (Vec3::new(-4.0, -3.5, -16.0), 1.8, Vec3::new(0.1, 0.6, 0.2)),
@@ -38,6 +39,12 @@ fn main() {
             });
         }
 
+        scene.add_light(Light {
+            position: Vec3::new(0.0, 30.0, -10.0),
+            color: Vec3::new(1.0, 1.0, 1.0),
+            power: 600.0,
+        });
+
         scene
     };
 
@@ -71,4 +78,5 @@ fn main() {
     scene.render(&camera, &mut surface).unwrap();
 
     surface.save("./renders/foo.png", Format::Png).unwrap();
+    // surface.save("./renders/foo.ppm", Format::Ppm).unwrap();
 }

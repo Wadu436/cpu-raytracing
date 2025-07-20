@@ -1,7 +1,7 @@
 use cpu_rt_image::Surface;
-use cpu_rt_math::{Vec2, Vec3, Vec4};
+use cpu_rt_math::{Vec3, Vec4};
 
-use crate::camera::Camera;
+use crate::{Object, camera::Camera, light::Light, ray::Ray};
 
 pub enum AntiAliasingMode {
     None,
@@ -26,6 +26,7 @@ const ANTI_ALIASING_PATTERN: &[(f32, f32)] = anti_aliasing_pattern(ANTI_ALIASING
 
 pub struct Scene {
     objects: Vec<Object>,
+    lights: Vec<Light>,
 }
 
 impl Default for Scene {
@@ -38,11 +39,24 @@ impl Scene {
     pub fn new() -> Self {
         Scene {
             objects: Vec::new(),
+            lights: Vec::new(),
         }
     }
 
     pub fn add_object(&mut self, object: Object) {
         self.objects.push(object);
+    }
+
+    pub fn add_light(&mut self, light: Light) {
+        self.lights.push(light);
+    }
+
+    pub fn objects(&self) -> &[Object] {
+        &self.objects
+    }
+
+    pub fn lights(&self) -> &[Light] {
+        &self.lights
     }
 
     pub fn render(&self, camera: &Camera, surface: &mut Surface) -> Result<(), String> {
@@ -88,98 +102,14 @@ impl Scene {
         for object in &self.objects {
             if let Some(intersection) = object.mesh.intersect(ray) {
                 if intersection.distance < closest_hit.map(|hit| hit.0).unwrap_or(f32::INFINITY) {
-                    closest_hit =
-                        Some((intersection.distance, object.material.shade(&intersection)));
+                    closest_hit = Some((
+                        intersection.distance,
+                        object.material.shade(self, &intersection),
+                    ));
                 }
             }
         }
 
         closest_hit.map(|hit| hit.1)
-    }
-}
-
-pub struct Ray {
-    pub origin: Vec3,
-    pub direction: Vec3,
-}
-
-pub struct Object {
-    pub mesh: Mesh,
-    pub material: Material,
-}
-
-pub enum Mesh {
-    Sphere { radius: f32, position: Vec3 },
-}
-
-pub enum Material {
-    Diffuse { color: Vec3 },
-}
-
-struct Intersection {
-    distance: f32,
-    normal: Vec3,
-    uv: Vec2,
-}
-
-impl Mesh {
-    fn intersect(&self, ray: &Ray) -> Option<Intersection> {
-        match self {
-            Mesh::Sphere {
-                radius, position, ..
-            } => {
-                // https://www.scratchapixel.com/lessons/3d-basic-rendering/minimal-ray-tracer-rendering-simple-shapes/ray-sphere-intersection.html
-
-                // Analytic solution for ray-sphere intersection 58.3 ms ±   1.3 ms
-                let l = ray.origin - *position;
-                let b = -l.dot(ray.direction);
-                let c = l.dot(l) - radius * radius;
-                let discriminant = b.powi(2) - c; // will be NaN if negative
-                if discriminant < 0.0 {
-                    // The ray does not intersect the sphere
-                    return None;
-                }
-
-                let t = b - discriminant.sqrt();
-
-                if t > 0.0 {
-                    // Calculate the intersection point and normal
-                    let intersection_point = ray.origin + ray.direction * t;
-                    let normal = (intersection_point - *position).normalize();
-
-                    let u = normal.x.atan2(normal.z) / (2.0 * std::f32::consts::PI) + 0.5;
-                    let v = normal.y * 0.5 + 0.5;
-
-                    Some(Intersection {
-                        distance: t,
-                        normal,
-                        uv: Vec2::new(u, v),
-                    })
-                } else {
-                    None
-                }
-            }
-        }
-    }
-}
-
-impl Material {
-    fn shade(&self, intersection: &Intersection) -> Vec3 {
-        let checkerboard_pattern = |intersection: &Intersection| {
-            let horizontal_checkerboard_index = (intersection.uv.x * 10.0) as usize % 2;
-            let vertical_checkerboard_index = (intersection.uv.y * 10.0) as usize % 2;
-
-            if ((horizontal_checkerboard_index + vertical_checkerboard_index) % 2) == 0 {
-                Vec3::new(1.0, 1.0, 1.0) // White
-            } else {
-                Vec3::new(0.0, 0.0, 0.0) // Black
-            }
-        };
-
-        match self {
-            Material::Diffuse { color } => {
-                0.75_f32 * *color + 0.25_f32 * checkerboard_pattern(intersection)
-            }
-        }
     }
 }

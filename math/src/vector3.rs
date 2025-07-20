@@ -79,6 +79,15 @@ impl Vec3 {
             Vec3::new(0.0, 0.0, 0.0)
         }
     }
+
+    // Hadamard product (element-wise multiplication)
+    pub fn hadamard(&self, other: Vec3) -> Vec3 {
+        Vec3 {
+            x: self.x * other.x,
+            y: self.y * other.y,
+            z: self.z * other.z,
+        }
+    }
 }
 
 // Implementing arithmetic operations for Vec3

@@ -1,6 +1,6 @@
 use cpu_rt_math::Vec3;
 
-use crate::scene::Ray;
+use crate::ray::Ray;
 
 // Takes NDC coordinates and converts them to world space rays
 pub struct Camera {
