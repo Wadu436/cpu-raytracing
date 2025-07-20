@@ -29,7 +29,11 @@ fn serialize_ppm(surface: &Surface) -> Result<Vec<u8>, String> {
         .unwrap();
 
     for chunk in pixels.chunks_exact(4) {
-        data.write_all(&chunk[0..3]).unwrap(); // Write only RGB channels, ignore alpha
+        // Convert f32 to u8
+        let r = (chunk[0].clamp(0.0, 1.0) * 255.0) as u8;
+        let g = (chunk[1].clamp(0.0, 1.0) * 255.0) as u8;
+        let b = (chunk[2].clamp(0.0, 1.0) * 255.0) as u8;
+        data.write_all(&[r, g, b]).unwrap(); // Write only RGB channels, ignore alpha
     }
     data.write_all(b"\n").unwrap(); // End of PPM file
 
@@ -45,7 +49,19 @@ fn serialize_png(surface: &Surface) -> Result<Vec<u8>, String> {
     encoder.set_compression(png::Compression::Fast);
 
     let mut writer = encoder.write_header().unwrap();
-    writer.write_image_data(surface.pixels()).unwrap();
+    let pixel_data = surface
+        .pixels()
+        .chunks_exact(4)
+        .flat_map(|chunk| {
+            // Convert f32 to u8
+            let r = (chunk[0].clamp(0.0, 1.0) * 255.0) as u8;
+            let g = (chunk[1].clamp(0.0, 1.0) * 255.0) as u8;
+            let b = (chunk[2].clamp(0.0, 1.0) * 255.0) as u8;
+            let a = (chunk[3].clamp(0.0, 1.0) * 255.0) as u8;
+            [r, g, b, a]
+        })
+        .collect::<Vec<_>>();
+    writer.write_image_data(&pixel_data).unwrap();
 
     writer.finish().unwrap();
 

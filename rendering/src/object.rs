@@ -1,8 +1,8 @@
-use cpu_rt_math::{Vec2, Vec3};
+use cpu_rt_math::{Rgba, Vec2, Vec3};
 
 use crate::{
     Scene,
-    ray::{Intersection, Ray},
+    ray::{Intersection, Ray, ShadedIntersection},
 };
 
 pub struct Object {
@@ -57,7 +57,7 @@ impl Mesh {
                     let v = normal.y() * 0.5 + 0.5;
 
                     Some(Intersection {
-                        distance: t,
+                        depth: t,
                         position: intersection_point,
                         normal,
                         uv: Vec2::new(u, v),
@@ -103,7 +103,7 @@ impl Mesh {
                 }
 
                 Some(Intersection {
-                    distance: t,
+                    depth: t,
                     position: intersection_point,
                     normal: plane_normal,
                     uv: Vec2::new(u, v),
@@ -152,7 +152,7 @@ impl Mesh {
 }
 
 impl Material {
-    pub fn shade(&self, scene: &Scene, intersection: &Intersection) -> Vec3 {
+    pub fn shade(&self, scene: &Scene, intersection: &Intersection) -> ShadedIntersection {
         match self {
             Material::Diffuse { color } => {
                 let diffuse_color =
@@ -179,7 +179,7 @@ impl Material {
                         let shadow = scene
                             .intersect_ray(&light_ray)
                             .map(|(intersection, _)| {
-                                if intersection.distance < light_distance {
+                                if intersection.depth < light_distance {
                                     0.0
                                 } else {
                                     1.0
@@ -197,7 +197,14 @@ impl Material {
 
                 let ambient_color = Vec3::new(0.03, 0.03, 0.03); // Ambient light contribution
 
-                diffuse_color.element_mul(light_color + ambient_color)
+                ShadedIntersection {
+                    depth: intersection.depth,
+                    normal: intersection.normal,
+                    color: Rgba::from_vec3(
+                        diffuse_color.element_mul(light_color + ambient_color),
+                        1.0,
+                    ),
+                }
             }
         }
     }

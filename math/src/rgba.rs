@@ -12,6 +12,8 @@ impl Rgba {
     pub const RED: Self = Self::new(1.0, 0.0, 0.0, 1.0);
     pub const GREEN: Self = Self::new(0.0, 1.0, 0.0, 1.0);
     pub const BLUE: Self = Self::new(0.0, 0.0, 1.0, 1.0);
+    pub const INFINITY: Self =
+        Self::new(f32::INFINITY, f32::INFINITY, f32::INFINITY, f32::INFINITY);
 
     #[inline]
     #[must_use]
@@ -23,6 +25,23 @@ impl Rgba {
     #[must_use]
     pub const fn splat(value: f32) -> Self {
         Rgba([value, value, value, value])
+    }
+
+    pub const fn with_r(mut self, r: f32) -> Self {
+        self.0[0] = r;
+        self
+    }
+    pub const fn with_g(mut self, g: f32) -> Self {
+        self.0[1] = g;
+        self
+    }
+    pub const fn with_b(mut self, b: f32) -> Self {
+        self.0[2] = b;
+        self
+    }
+    pub const fn with_a(mut self, a: f32) -> Self {
+        self.0[3] = a;
+        self
     }
 
     #[inline]

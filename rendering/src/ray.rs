@@ -1,4 +1,4 @@
-use cpu_rt_math::{Vec2, Vec3};
+use cpu_rt_math::{Rgba, Vec2, Vec3};
 
 pub struct Ray {
     pub origin: Vec3,
@@ -7,8 +7,15 @@ pub struct Ray {
 
 #[derive(Debug, Clone)]
 pub struct Intersection {
-    pub distance: f32,
+    pub depth: f32,
     pub position: Vec3,
     pub normal: Vec3,
     pub uv: Vec2,
+}
+
+#[derive(Debug, Clone)]
+pub struct ShadedIntersection {
+    pub depth: f32,
+    pub color: Rgba,
+    pub normal: Vec3,
 }

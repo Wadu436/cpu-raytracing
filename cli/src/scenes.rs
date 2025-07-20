@@ -1,6 +1,7 @@
 use cpu_rt_math::Vec3;
 use cpu_rt_rendering::{Light, Material, Mesh, Object, Scene};
 
+#[allow(dead_code)]
 pub fn one_ball() -> Scene {
     let mut scene = Scene::new();
 
@@ -42,6 +43,7 @@ pub fn one_ball() -> Scene {
     scene
 }
 
+#[allow(dead_code)]
 pub fn balls() -> Scene {
     let spheres = [
         (Vec3::new(-4.0, -3.5, -16.0), 1.8, Vec3::new(0.1, 0.6, 0.2)),
@@ -70,28 +72,25 @@ pub fn balls() -> Scene {
 
     for (position, radius, color) in spheres {
         scene.add_object(Object {
-            mesh: Mesh::Sphere { radius, position },
+            mesh: Mesh::Sphere {
+                radius,
+                position: position + Vec3::new(0.0, -5.0, 10.0),
+            },
             material: Material::Diffuse { color },
         });
     }
 
     scene.add_light(Light {
-        position: Vec3::new(-15.0, 25.0, -10.0),
+        position: Vec3::new(-15.0, 30.0, 0.0),
         color: Vec3::new(0.5, 0.5, 0.9),
-        power: 500.0,
+        power: 600.0,
     });
 
     scene.add_light(Light {
-        position: Vec3::new(15.0, 25.0, -10.0),
+        position: Vec3::new(15.0, 30.0, 0.0),
         color: Vec3::new(0.9, 0.5, 0.5),
-        power: 500.0,
+        power: 600.0,
     });
-
-    // scene.add_light(Light {
-    //     position: Vec3::new(-0.25, 2.25, -15.5),
-    //     color: Vec3::new(1.0, 1.0, 1.0),
-    //     power: 10.0,
-    // });
 
     scene
 }
