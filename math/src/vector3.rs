@@ -1,5 +1,7 @@
 use std::ops::{Add, Div, Mul, Sub};
 
+use crate::Vec2;
+
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Vec3 {
     pub x: f32,
@@ -10,6 +12,10 @@ pub struct Vec3 {
 impl Vec3 {
     pub fn new(x: f32, y: f32, z: f32) -> Self {
         Vec3 { x, y, z }
+    }
+
+    pub fn from_vec2(v: Vec2, z: f32) -> Self {
+        Vec3 { x: v.x, y: v.y, z }
     }
 
     pub fn zero() -> Self {

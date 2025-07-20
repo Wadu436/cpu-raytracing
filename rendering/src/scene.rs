@@ -1,7 +1,28 @@
 use cpu_rt_image::Surface;
-use cpu_rt_math::{Vec2, Vec3};
+use cpu_rt_math::{Vec2, Vec3, Vec4};
 
 use crate::camera::Camera;
+
+pub enum AntiAliasingMode {
+    None,
+    Two,
+    RGSS, // https://blog.demofox.org/2015/04/23/4-rook-antialiasing-rgss/
+}
+const fn anti_aliasing_pattern(mode: AntiAliasingMode) -> &'static [(f32, f32)] {
+    match mode {
+        AntiAliasingMode::None => &[(0.0, 0.0)],
+        AntiAliasingMode::Two => &[(-0.25, 0.25), (0.25, -0.25)],
+        AntiAliasingMode::RGSS => &[
+            (0.125, 0.375),
+            (-0.375, 0.125),
+            (0.375, -0.125),
+            (-0.125, -0.375),
+        ],
+    }
+}
+
+const ANTI_ALIASING_MODE: AntiAliasingMode = AntiAliasingMode::None;
+const ANTI_ALIASING_PATTERN: &[(f32, f32)] = anti_aliasing_pattern(ANTI_ALIASING_MODE);
 
 pub struct Scene {
     objects: Vec<Object>,
@@ -31,24 +52,30 @@ impl Scene {
                 let ndc_x = 2.0 * x as f32 / surface.width() as f32 - 1.0;
                 let ndc_y = -2.0 * y as f32 / surface.height() as f32 + 1.0;
 
-                let ray = camera.get_ray(ndc_x, ndc_y);
+                // Apply anti-aliasing
+                let color = ANTI_ALIASING_PATTERN
+                    .iter()
+                    .fold(Vec4::zero(), |acc, (dx, dy)| {
+                        let adjusted_ndc_x = ndc_x + dx / surface.width() as f32;
+                        let adjusted_ndc_y = ndc_y + dy / surface.height() as f32;
 
-                // Check for intersection with objects in the scene
-                if let Some(color) = self.cast_ray(&ray) {
-                    // For simplicity, we color the pixel based on the distance
-                    let pixel_index = (y * surface.width() + x) as usize * 4;
-                    surface.pixels_mut()[pixel_index] = (255.0 * color.x) as u8; // R
-                    surface.pixels_mut()[pixel_index + 1] = (255.0 * color.y) as u8; // G
-                    surface.pixels_mut()[pixel_index + 2] = (255.0 * color.z) as u8; // B
-                    surface.pixels_mut()[pixel_index + 3] = 255; // A
-                } else {
-                    // If no intersection, set the pixel to black
-                    let pixel_index = (y * surface.width() + x) as usize * 4;
-                    surface.pixels_mut()[pixel_index] = 0; // R
-                    surface.pixels_mut()[pixel_index + 1] = 0; // G
-                    surface.pixels_mut()[pixel_index + 2] = 0; // B
-                    surface.pixels_mut()[pixel_index + 3] = 255; // A
-                }
+                        // Get the ray for the pixel
+                        let ray = camera.get_ray(adjusted_ndc_x, adjusted_ndc_y);
+
+                        // Check for intersection with objects in the scene
+                        if let Some(color) = self.cast_ray(&ray) {
+                            acc + Vec4::from_vec3(color, 1.0)
+                        } else {
+                            acc
+                        }
+                    })
+                    / ANTI_ALIASING_PATTERN.len() as f32;
+
+                let pixel_index = (y * surface.width() + x) as usize * 4;
+                surface.pixels_mut()[pixel_index] = (255.0 * color.x) as u8; // R
+                surface.pixels_mut()[pixel_index + 1] = (255.0 * color.y) as u8; // G
+                surface.pixels_mut()[pixel_index + 2] = (255.0 * color.z) as u8; // B
+                surface.pixels_mut()[pixel_index + 3] = 255; // A
             }
         }
 
