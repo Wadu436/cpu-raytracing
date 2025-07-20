@@ -103,7 +103,7 @@ impl Scene {
         Ok(())
     }
 
-    fn intersect_ray(&self, ray: &Ray) -> Option<(Intersection, &Object)> {
+    pub(crate) fn intersect_ray(&self, ray: &Ray) -> Option<(Intersection, &Object)> {
         let mut closest_intersection: Option<(Intersection, &Object)> = None;
 
         for object in &self.objects {
@@ -123,7 +123,7 @@ impl Scene {
     }
 
     // Intersect + shade the ray
-    fn cast_ray(&self, ray: &Ray) -> Option<Vec3> {
+    pub(crate) fn cast_ray(&self, ray: &Ray) -> Option<Vec3> {
         self.intersect_ray(ray)
             .map(|(intersection, object)| object.material.shade(self, &intersection))
     }

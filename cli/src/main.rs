@@ -40,10 +40,22 @@ fn main() {
         }
 
         scene.add_light(Light {
-            position: Vec3::new(0.0, 30.0, -10.0),
-            color: Vec3::new(1.0, 1.0, 1.0),
-            power: 600.0,
+            position: Vec3::new(-15.0, 25.0, -10.0),
+            color: Vec3::new(0.5, 0.5, 0.9),
+            power: 500.0,
         });
+
+        scene.add_light(Light {
+            position: Vec3::new(15.0, 25.0, -10.0),
+            color: Vec3::new(0.9, 0.5, 0.5),
+            power: 500.0,
+        });
+
+        // scene.add_light(Light {
+        //     position: Vec3::new(-0.25, 2.25, -15.5),
+        //     color: Vec3::new(1.0, 1.0, 1.0),
+        //     power: 10.0,
+        // });
 
         scene
     };
@@ -66,6 +78,13 @@ fn main() {
     }
 
     let camera_target = Vec3::new(min_x + max_x, min_y + max_y, min_z + max_z) / 2.0;
+
+    println!(
+        "Camera target: ({}, {}, {})",
+        camera_target.x(),
+        camera_target.y(),
+        camera_target.z()
+    );
 
     let camera = Camera::look_at(
         Vec3::new(-3.0, 10.0, 0.0),

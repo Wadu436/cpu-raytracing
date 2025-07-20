@@ -67,18 +67,45 @@ impl Material {
                 let diffuse_color =
                     0.75_f32 * *color + 0.25_f32 * checkerboard_pattern(intersection);
 
+                // Calculate lighting contribution
                 let light_color = scene.lights().iter().fold(Vec3::ZERO, |acc, light| {
                     // distance to the light
-                    let light_direction = light.position - intersection.position;
+                    let mut light_direction = light.position - intersection.position;
                     let light_distance_squared = light_direction.dot(light_direction);
-                    let light_direction = light_direction.normalize();
+                    let light_distance = light_distance_squared.sqrt();
+                    light_direction /= light_distance; // Normalize the direction
 
-                    let light_intensity = light_direction.dot(intersection.normal).max(0.0);
+                    // Trace a new ray towards the light
+                    let light_ray: Ray = Ray {
+                        origin: intersection.position,
+                        direction: light_direction,
+                    };
+
+                    let light_intensity = light_direction.dot(intersection.normal);
+                    let light_intensity = if light_intensity > 0.0 {
+                        // Check for shadows
+                        let shadow = scene
+                            .intersect_ray(&light_ray)
+                            .map(|(intersection, _)| {
+                                if intersection.distance < light_distance {
+                                    0.0
+                                } else {
+                                    1.0
+                                }
+                            })
+                            .unwrap_or(1.0);
+
+                        shadow * light_intensity
+                    } else {
+                        0.0
+                    };
 
                     light_intensity * light.color * light.power / light_distance_squared + acc
                 });
 
-                diffuse_color.element_mul(light_color)
+                let ambient_color = Vec3::new(0.03, 0.03, 0.03); // Ambient light contribution
+
+                diffuse_color.element_mul(light_color + ambient_color)
             }
         }
     }

@@ -1,6 +1,7 @@
 RT FEATURES:
 
 - Lights
+- Shadows
 - Reflections
 - Refractions
 - Skybox
