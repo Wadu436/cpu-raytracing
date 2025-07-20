@@ -1,7 +1,12 @@
 use cpu_rt_image::Surface;
 use cpu_rt_math::{Rgba, Vec3};
 
-use crate::{Object, camera::Camera, light::Light, ray::Ray};
+use crate::{
+    Object,
+    camera::Camera,
+    light::Light,
+    ray::{Intersection, Ray},
+};
 
 pub enum AntiAliasingMode {
     None,
@@ -98,20 +103,28 @@ impl Scene {
         Ok(())
     }
 
-    fn cast_ray(&self, ray: &Ray) -> Option<Vec3> {
-        let mut closest_hit: Option<(f32, Vec3)> = None;
+    fn intersect_ray(&self, ray: &Ray) -> Option<(Intersection, &Object)> {
+        let mut closest_intersection: Option<(Intersection, &Object)> = None;
 
         for object in &self.objects {
             if let Some(intersection) = object.mesh.intersect(ray) {
-                if intersection.distance < closest_hit.map(|hit| hit.0).unwrap_or(f32::INFINITY) {
-                    closest_hit = Some((
-                        intersection.distance,
-                        object.material.shade(self, &intersection),
-                    ));
+                if intersection.distance
+                    < closest_intersection
+                        .as_ref()
+                        .map(|(intersection, _)| intersection.distance)
+                        .unwrap_or(f32::INFINITY)
+                {
+                    closest_intersection = Some((intersection, object));
                 }
             }
         }
 
-        closest_hit.map(|hit| hit.1)
+        closest_intersection
+    }
+
+    // Intersect + shade the ray
+    fn cast_ray(&self, ray: &Ray) -> Option<Vec3> {
+        self.intersect_ray(ray)
+            .map(|(intersection, object)| object.material.shade(self, &intersection))
     }
 }
