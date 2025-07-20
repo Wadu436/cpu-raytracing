@@ -21,7 +21,7 @@ const fn anti_aliasing_pattern(mode: AntiAliasingMode) -> &'static [(f32, f32)] 
     }
 }
 
-const ANTI_ALIASING_MODE: AntiAliasingMode = AntiAliasingMode::None;
+const ANTI_ALIASING_MODE: AntiAliasingMode = AntiAliasingMode::RGSS;
 const ANTI_ALIASING_PATTERN: &[(f32, f32)] = anti_aliasing_pattern(ANTI_ALIASING_MODE);
 
 pub struct Scene {

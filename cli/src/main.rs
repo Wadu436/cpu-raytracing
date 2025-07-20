@@ -3,8 +3,8 @@ use cpu_rt_math::Vec3;
 use cpu_rt_rendering::{Camera, Light, Material, Mesh, Object};
 
 fn main() {
-    let mut surface = Surface::new(1280, 720);
-    // let mut surface = Surface::new(1920, 1080);
+    // let mut surface = Surface::new(1280, 720);
+    let mut surface = Surface::new(1920, 1080);
 
     let spheres = [
         (Vec3::new(-4.0, -3.5, -16.0), 1.8, Vec3::new(0.1, 0.6, 0.2)),
