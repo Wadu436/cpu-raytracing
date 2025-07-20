@@ -8,8 +8,6 @@ pub struct Camera {
     view: Vec3,
     up: Vec3,
     right: Vec3,
-    aspect_ratio: f32,
-    horizontal_fov: f32, // in radians
 }
 
 impl Camera {
@@ -23,13 +21,14 @@ impl Camera {
         let right = view.cross(up).normalize();
         let up = right.cross(view).normalize();
 
+        let scale_x = (horizontal_fov.to_radians() / 2.0).tan();
+        let scale_y = scale_x / aspect_ratio;
+
         Camera {
             position,
             view: view.normalize(),
-            up: up.normalize(),
-            right,
-            aspect_ratio,
-            horizontal_fov: horizontal_fov.to_radians(),
+            up: up.normalize() * scale_y,
+            right: right.normalize() * scale_x,
         }
     }
 
@@ -44,26 +43,16 @@ impl Camera {
         let right = view.cross(up).normalize();
         let up = right.cross(view).normalize();
 
-        Camera {
-            position,
-            view,
-            up,
-            right,
-            aspect_ratio,
-            horizontal_fov: horizontal_fov.to_radians(),
-        }
+        Camera::new(position, view, up, aspect_ratio, horizontal_fov)
     }
 
+    // performance: we lose a lot of time to the .normalize() call here. (~75% of the runtime)
     pub fn get_ray(&self, ndc_x: f32, ndc_y: f32) -> Ray {
-        let scale_x = (self.horizontal_fov / 2.0).tan();
-        let scale_y = scale_x / self.aspect_ratio;
-
-        let ray_origin = self.position;
-        let ray_direction = self.view + scale_x * ndc_x * self.right + scale_y * ndc_y * self.up;
+        let direction = self.view + ndc_x * self.right + ndc_y * self.up;
 
         Ray {
-            origin: ray_origin,
-            direction: ray_direction.normalize(),
+            origin: self.position,
+            direction: direction.normalize(),
         }
     }
 }
