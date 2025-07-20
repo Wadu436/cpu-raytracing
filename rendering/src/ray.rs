@@ -5,6 +5,7 @@ pub struct Ray {
     pub direction: Vec3,
 }
 
+#[derive(Debug, Clone)]
 pub struct Intersection {
     pub distance: f32,
     pub position: Vec3,

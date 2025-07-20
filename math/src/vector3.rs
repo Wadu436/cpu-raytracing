@@ -7,6 +7,8 @@ pub struct Vec3([f32; 3]);
 
 impl Vec3 {
     pub const ZERO: Self = Self::new(0.0, 0.0, 0.0);
+    pub const MIN: Self = Self::new(f32::MIN, f32::MIN, f32::MIN);
+    pub const MAX: Self = Self::new(f32::MAX, f32::MAX, f32::MAX);
     pub const X: Self = Self::new(1.0, 0.0, 0.0);
     pub const Y: Self = Self::new(0.0, 1.0, 0.0);
     pub const Z: Self = Self::new(0.0, 0.0, 1.0);
@@ -90,6 +92,26 @@ impl Vec3 {
         self.0[1] /= other.y();
         self.0[2] /= other.z();
         self
+    }
+
+    #[inline]
+    #[must_use]
+    pub fn min(self, other: Vec3) -> Vec3 {
+        Vec3::new(
+            self.x().min(other.x()),
+            self.y().min(other.y()),
+            self.z().min(other.z()),
+        )
+    }
+
+    #[inline]
+    #[must_use]
+    pub fn max(self, other: Vec3) -> Vec3 {
+        Vec3::new(
+            self.x().max(other.x()),
+            self.y().max(other.y()),
+            self.z().max(other.z()),
+        )
     }
 }
 

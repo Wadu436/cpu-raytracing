@@ -11,7 +11,17 @@ pub struct Object {
 }
 
 pub enum Mesh {
-    Sphere { radius: f32, position: Vec3 },
+    Sphere {
+        radius: f32,
+        position: Vec3,
+    },
+    Plane {
+        origin: Vec3,
+        x_dir: Vec3,
+        y_dir: Vec3,
+        width: f32,
+        length: f32,
+    },
 }
 
 pub enum Material {
@@ -21,7 +31,7 @@ pub enum Material {
 impl Mesh {
     pub fn intersect(&self, ray: &Ray) -> Option<Intersection> {
         match self {
-            Mesh::Sphere {
+            Self::Sphere {
                 radius, position, ..
             } => {
                 // https://www.scratchapixel.com/lessons/3d-basic-rendering/minimal-ray-tracer-rendering-simple-shapes/ray-sphere-intersection.html
@@ -56,6 +66,87 @@ impl Mesh {
                     None
                 }
             }
+
+            Self::Plane {
+                origin,
+                x_dir,
+                y_dir,
+                width,
+                length,
+            } => {
+                // Plane normal
+                let plane_normal = x_dir.cross(*y_dir).normalize();
+
+                let t = (*origin - ray.origin).dot(plane_normal) / ray.direction.dot(plane_normal);
+                if t < 0.0 {
+                    // The ray is pointing away from the plane
+                    return None;
+                }
+
+                let intersection_point = ray.origin + ray.direction * t;
+
+                // Find the coordinates in the plane
+                let local_x = (intersection_point - *origin).dot(*x_dir);
+                let local_y = (intersection_point - *origin).dot(*y_dir);
+
+                if local_x.abs() > *width / 2.0 || local_y.abs() > *length / 2.0 {
+                    // The intersection point is outside the plane bounds
+                    return None;
+                }
+
+                let u = (local_x / *width + 0.5).clamp(0.0, 1.0);
+                let v = (local_y / *length + 0.5).clamp(0.0, 1.0);
+
+                // Check that the normal is facing the ray
+                if ray.direction.dot(plane_normal) > 0.0 {
+                    return None;
+                }
+
+                Some(Intersection {
+                    distance: t,
+                    position: intersection_point,
+                    normal: plane_normal,
+                    uv: Vec2::new(u, v),
+                })
+            }
+        }
+    }
+
+    pub fn center(&self) -> Vec3 {
+        match self {
+            Self::Sphere { position, .. } => *position,
+            Self::Plane { origin, .. } => *origin,
+        }
+    }
+
+    pub fn bounding_box(&self) -> (Vec3, Vec3) {
+        match self {
+            Self::Sphere { radius, position } => {
+                let min = *position - Vec3::new(*radius, *radius, *radius);
+                let max = *position + Vec3::new(*radius, *radius, *radius);
+                (min, max)
+            }
+            Self::Plane {
+                origin,
+                width,
+                length: height,
+                ..
+            } => {
+                let half_width = *width / 2.0;
+                let half_height = *height / 2.0;
+                (
+                    Vec3::new(
+                        origin.x() - half_width,
+                        origin.y() - half_height,
+                        origin.z(),
+                    ),
+                    Vec3::new(
+                        origin.x() + half_width,
+                        origin.y() + half_height,
+                        origin.z(),
+                    ),
+                )
+            }
         }
     }
 }
@@ -75,14 +166,15 @@ impl Material {
                     let light_distance = light_distance_squared.sqrt();
                     light_direction /= light_distance; // Normalize the direction
 
-                    // Trace a new ray towards the light
-                    let light_ray: Ray = Ray {
-                        origin: intersection.position,
-                        direction: light_direction,
-                    };
-
                     let light_intensity = light_direction.dot(intersection.normal);
+
                     let light_intensity = if light_intensity > 0.0 {
+                        // Trace a new ray towards the light
+                        let light_ray: Ray = Ray {
+                            origin: intersection.position + 0.001 * intersection.normal, // Offset to avoid self-intersection
+                            direction: light_direction,
+                        };
+
                         // Check for shadows
                         let shadow = scene
                             .intersect_ray(&light_ray)
