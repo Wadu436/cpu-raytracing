@@ -57,12 +57,12 @@ fn main() {
     let mut max_z = f32::MIN;
 
     for (position, _, _) in &spheres {
-        min_x = min_x.min(position.x);
-        max_x = max_x.max(position.x);
-        min_y = min_y.min(position.y);
-        max_y = max_y.max(position.y);
-        min_z = min_z.min(position.z);
-        max_z = max_z.max(position.z);
+        min_x = min_x.min(position.x());
+        max_x = max_x.max(position.x());
+        min_y = min_y.min(position.y());
+        max_y = max_y.max(position.y());
+        min_z = min_z.min(position.z());
+        max_z = max_z.max(position.z());
     }
 
     let camera_target = Vec3::new(min_x + max_x, min_y + max_y, min_z + max_z) / 2.0;
@@ -70,7 +70,7 @@ fn main() {
     let camera = Camera::look_at(
         Vec3::new(-3.0, 10.0, 0.0),
         camera_target, // Look at the spheres
-        Vec3::unit_y(),
+        Vec3::Y,
         surface.width() as f32 / surface.height() as f32,
         45.0,
     );

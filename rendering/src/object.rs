@@ -43,8 +43,8 @@ impl Mesh {
                     let intersection_point = ray.origin + ray.direction * t;
                     let normal = (intersection_point - *position).normalize();
 
-                    let u = normal.x.atan2(normal.z) / (2.0 * std::f32::consts::PI) + 0.5;
-                    let v = normal.y * 0.5 + 0.5;
+                    let u = normal.x().atan2(normal.z()) / (2.0 * std::f32::consts::PI) + 0.5;
+                    let v = normal.y() * 0.5 + 0.5;
 
                     Some(Intersection {
                         distance: t,
@@ -67,7 +67,7 @@ impl Material {
                 let diffuse_color =
                     0.75_f32 * *color + 0.25_f32 * checkerboard_pattern(intersection);
 
-                let light_color = scene.lights().iter().fold(Vec3::zero(), |acc, light| {
+                let light_color = scene.lights().iter().fold(Vec3::ZERO, |acc, light| {
                     // distance to the light
                     let light_direction = light.position - intersection.position;
                     let light_distance_squared = light_direction.dot(light_direction);
@@ -78,15 +78,15 @@ impl Material {
                     light_intensity * light.color * light.power / light_distance_squared + acc
                 });
 
-                diffuse_color.hadamard(light_color)
+                diffuse_color.element_mul(light_color)
             }
         }
     }
 }
 
 fn checkerboard_pattern(intersection: &Intersection) -> Vec3 {
-    let horizontal_checkerboard_index = (intersection.uv.x * 10.0) as usize % 2;
-    let vertical_checkerboard_index = (intersection.uv.y * 10.0) as usize % 2;
+    let horizontal_checkerboard_index = (intersection.uv.x() * 10.0) as usize % 2;
+    let vertical_checkerboard_index = (intersection.uv.y() * 10.0) as usize % 2;
 
     if ((horizontal_checkerboard_index + vertical_checkerboard_index) % 2) == 0 {
         Vec3::new(1.0, 1.0, 1.0) // White

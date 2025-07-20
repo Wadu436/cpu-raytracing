@@ -1,5 +1,5 @@
 use cpu_rt_image::Surface;
-use cpu_rt_math::{Vec3, Vec4};
+use cpu_rt_math::{Rgba, Vec3};
 
 use crate::{Object, camera::Camera, light::Light, ray::Ray};
 
@@ -69,7 +69,7 @@ impl Scene {
                 // Apply anti-aliasing
                 let color = ANTI_ALIASING_PATTERN
                     .iter()
-                    .fold(Vec4::zero(), |acc, (dx, dy)| {
+                    .fold(Rgba::ZERO, |acc, (dx, dy)| {
                         let adjusted_ndc_x = ndc_x + dx / surface.width() as f32;
                         let adjusted_ndc_y = ndc_y + dy / surface.height() as f32;
 
@@ -78,18 +78,20 @@ impl Scene {
 
                         // Check for intersection with objects in the scene
                         if let Some(color) = self.cast_ray(&ray) {
-                            acc + Vec4::from_vec3(color, 1.0)
+                            acc + Rgba::from_vec3(color, 1.0)
                         } else {
                             acc
                         }
                     })
                     / ANTI_ALIASING_PATTERN.len() as f32;
 
+                let color = color.clamp(0.0, 1.0);
+
                 let pixel_index = (y * surface.width() + x) as usize * 4;
-                surface.pixels_mut()[pixel_index] = (255.0 * color.x) as u8; // R
-                surface.pixels_mut()[pixel_index + 1] = (255.0 * color.y) as u8; // G
-                surface.pixels_mut()[pixel_index + 2] = (255.0 * color.z) as u8; // B
-                surface.pixels_mut()[pixel_index + 3] = 255; // A
+                surface.pixels_mut()[pixel_index] = (255.0 * color.r()) as u8; // R
+                surface.pixels_mut()[pixel_index + 1] = (255.0 * color.g()) as u8; // G
+                surface.pixels_mut()[pixel_index + 2] = (255.0 * color.b()) as u8; // B
+                surface.pixels_mut()[pixel_index + 3] = (255.0 * color.a()) as u8; // B
             }
         }
 

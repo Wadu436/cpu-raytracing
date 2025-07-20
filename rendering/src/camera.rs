@@ -21,7 +21,7 @@ impl Camera {
         let right = view.cross(up).normalize();
         let up = right.cross(view).normalize();
 
-        let scale_x = (horizontal_fov.to_radians() / 2.0).tan();
+        let scale_x = (horizontal_fov.to_radians() * 0.5).tan();
         let scale_y = scale_x / aspect_ratio;
 
         Camera {
@@ -46,7 +46,7 @@ impl Camera {
         Camera::new(position, view, up, aspect_ratio, horizontal_fov)
     }
 
-    // performance: we lose a lot of time to the .normalize() call here. (~75% of the runtime)
+    // performance: we lose a lot of time to the .normalize() call here. (~90% of the runtime)
     pub fn get_ray(&self, ndc_x: f32, ndc_y: f32) -> Ray {
         let direction = self.view + ndc_x * self.right + ndc_y * self.up;
 
