@@ -6,3 +6,7 @@ members = ["cli", "image", "math", "rendering"]
 strip = true      # Automatically strip symbols from the binary.
 lto = true
 codegen-units = 1
+
+[profile.dev.package."*"]
+# Set the default for dependencies in Development mode.
+opt-level = 3

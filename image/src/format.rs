@@ -42,7 +42,7 @@ fn serialize_png(surface: &Surface) -> Result<Vec<u8>, String> {
     encoder.set_color(png::ColorType::Rgba);
     encoder.set_depth(png::BitDepth::Eight);
     encoder.set_source_gamma(png::ScaledFloat::new(1.0 / 2.2)); // 1.0 / 2.2, unscaled, but rounded
-    encoder.set_compression(png::Compression::Best);
+    encoder.set_compression(png::Compression::Fast);
 
     let mut writer = encoder.write_header().unwrap();
     writer.write_image_data(surface.pixels()).unwrap();

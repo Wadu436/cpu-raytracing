@@ -1,2 +1,5 @@
 renders/
 target/
+
+# Profiler
+profile.json.gz 
