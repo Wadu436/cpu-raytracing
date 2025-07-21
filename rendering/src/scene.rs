@@ -1,5 +1,6 @@
 use cpu_rt_image::Surface;
 use cpu_rt_math::{Rgba, Vec2, Vec3};
+use rayon::prelude::*;
 
 use crate::{
     Object,
@@ -127,15 +128,25 @@ impl Scene {
         let aa_pattern = anti_aliasing_pattern(options.anti_aliasing_mode);
 
         // Iterate over each pixel in the surface
-        for y in 0..surface.height() {
-            for x in 0..surface.width() {
-                let ndc_x = 2.0 * x as f32 / surface.width() as f32 - 1.0;
-                let ndc_y = -2.0 * y as f32 / surface.height() as f32 + 1.0;
+        let width = surface.width();
+        let height = surface.height();
+
+        surface
+            .pixels_mut()
+            .par_chunks_exact_mut(4)
+            .enumerate()
+            .for_each(|(index, pixel)| {
+                let y = index / width;
+                let x = index % width;
+
+                // Convert pixel coordinates to NDC (Normalized Device Coordinates)
+                let ndc_x = 2.0 * x as f32 / width as f32 - 1.0;
+                let ndc_y = -2.0 * y as f32 / height as f32 + 1.0;
 
                 // Apply anti-aliasing
                 let color = aa_pattern.iter().fold(Rgba::ZERO, |acc, offset| {
-                    let adjusted_ndc_x = ndc_x + offset.x() / surface.width() as f32;
-                    let adjusted_ndc_y = ndc_y + offset.y() / surface.height() as f32;
+                    let adjusted_ndc_x = ndc_x + offset.x() / width as f32;
+                    let adjusted_ndc_y = ndc_y + offset.y() / height as f32;
 
                     // Get the ray for the pixel
                     let ray = camera.get_ray(adjusted_ndc_x, adjusted_ndc_y);
@@ -160,13 +171,11 @@ impl Scene {
                     }
                 }) / aa_pattern.len() as f32;
 
-                let pixel_index = (y * surface.width() + x) as usize * 4;
-                surface.pixels_mut()[pixel_index] = color.r();
-                surface.pixels_mut()[pixel_index + 1] = color.g();
-                surface.pixels_mut()[pixel_index + 2] = color.b();
-                surface.pixels_mut()[pixel_index + 3] = color.a();
-            }
-        }
+                pixel[0] = color.r();
+                pixel[1] = color.g();
+                pixel[2] = color.b();
+                pixel[3] = color.a();
+            });
 
         // If we're rendering depth or normals, we need to re-map the depth values to colors
         if options.render_depth {

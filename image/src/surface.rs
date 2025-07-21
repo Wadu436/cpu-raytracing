@@ -2,13 +2,13 @@ use crate::format::Format;
 
 /** RGBA Surface */
 pub struct Surface {
-    width: u32,
-    height: u32,
+    width: usize,
+    height: usize,
     pixels: Vec<f32>,
 }
 
 impl Surface {
-    pub fn new(width: u32, height: u32) -> Self {
+    pub fn new(width: usize, height: usize) -> Self {
         let pixels = vec![0.0; (width * height * 4) as usize]; // 4 bytes per pixel for RGBA
         Surface {
             width,
@@ -17,11 +17,11 @@ impl Surface {
         }
     }
 
-    pub fn width(&self) -> u32 {
+    pub fn width(&self) -> usize {
         self.width
     }
 
-    pub fn height(&self) -> u32 {
+    pub fn height(&self) -> usize {
         self.height
     }
 

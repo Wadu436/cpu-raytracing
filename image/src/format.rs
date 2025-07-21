@@ -42,7 +42,8 @@ fn serialize_ppm(surface: &Surface) -> Result<Vec<u8>, String> {
 
 fn serialize_png(surface: &Surface) -> Result<Vec<u8>, String> {
     let mut output = Vec::new();
-    let mut encoder = png::Encoder::new(&mut output, surface.width(), surface.height());
+    let mut encoder =
+        png::Encoder::new(&mut output, surface.width() as u32, surface.height() as u32);
     encoder.set_color(png::ColorType::Rgba);
     encoder.set_depth(png::BitDepth::Eight);
     encoder.set_source_gamma(png::ScaledFloat::new(1.0 / 2.2)); // 1.0 / 2.2, unscaled, but rounded
