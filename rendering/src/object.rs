@@ -3,16 +3,17 @@ use core::f32;
 use cpu_rt_math::{Rgba, Vec2, Vec3};
 
 use crate::{
-    Scene,
+    Scene, object,
     ray::{Intersection, Ray, ShadedIntersection},
     texture::Texture,
 };
 
+#[derive(Debug, Clone)]
 pub struct Object {
     pub mesh: Mesh,
     pub material: Material,
 }
-
+#[derive(Debug, Clone)]
 pub enum Mesh {
     Sphere {
         radius: f32,
@@ -27,9 +28,12 @@ pub enum Mesh {
     },
 }
 
+#[derive(Debug, Clone)]
 pub enum Material {
     Diffuse { texture: Texture },
     BlinnPhong { texture: Texture, shininess: f32 },
+    Mirror,
+    Glass { ior: f32 },
 }
 
 impl Mesh {
@@ -44,32 +48,39 @@ impl Mesh {
                 let l = ray.origin - *position;
                 let b = -l.dot(ray.direction);
                 let c = l.dot(l) - radius * radius;
-                let discriminant = b.powi(2) - c; // will be NaN if negative
+                let discriminant = b.powi(2) - c;
                 if discriminant < 0.0 {
                     // The ray does not intersect the sphere
                     return None;
                 }
 
-                let t = b - discriminant.sqrt();
+                let t1 = b - discriminant.sqrt();
+                let t2 = b + discriminant.sqrt();
 
-                if t > 0.0 {
-                    // Calculate the intersection point and normal
-                    let intersection_point = ray.origin + ray.direction * t;
-                    let normal = (intersection_point - *position).normalize();
-
-                    let u = normal.x().atan2(normal.z()) / (2.0 * std::f32::consts::PI) + 0.5;
-                    let v = normal.y() * 0.5 + 0.5;
-
-                    Some(Intersection {
-                        depth: t,
-                        position: intersection_point,
-                        normal,
-                        uv: Vec2::new(u, v),
-                        ray_direction: ray.direction,
-                    })
+                let t = if t1 > 0.0 && t2 > 0.0 {
+                    t1.min(t2)
+                } else if t1 > 0.0 {
+                    t1
+                } else if t2 > 0.0 {
+                    t2
                 } else {
-                    None
-                }
+                    return None; // Both intersections are behind the ray origin
+                };
+
+                // Calculate the intersection point and normal
+                let intersection_point = ray.origin + ray.direction * t;
+                let normal = (intersection_point - *position).normalize();
+
+                let u = normal.x().atan2(normal.z()) / (2.0 * std::f32::consts::PI) + 0.5;
+                let v = normal.y() * 0.5 + 0.5;
+
+                Some(Intersection {
+                    depth: t,
+                    position: intersection_point,
+                    normal,
+                    uv: Vec2::new(u, v),
+                    ray: ray.clone(),
+                })
             }
 
             Self::Plane {
@@ -102,17 +113,12 @@ impl Mesh {
                 let u = (local_x / *width + 0.5).clamp(0.0, 1.0);
                 let v = (local_y / *length + 0.5).clamp(0.0, 1.0);
 
-                // Check that the normal is facing the ray
-                if ray.direction.dot(plane_normal) > 0.0 {
-                    return None;
-                }
-
                 Some(Intersection {
                     depth: t,
                     position: intersection_point,
                     normal: plane_normal,
                     uv: Vec2::new(u, v),
-                    ray_direction: ray.direction,
+                    ray: ray.clone(),
                 })
             }
         }
@@ -157,6 +163,79 @@ impl Mesh {
     }
 }
 
+#[cfg(test)]
+mod tests {
+    use crate::{Light, light};
+
+    use super::*;
+
+    #[test]
+    fn test_internal_sphere_intersection() {
+        let ray = Ray {
+            origin: Vec3::new(0.0, 0.0, 0.0),
+            direction: Vec3::new(1.0, 0.0, 0.0),
+            recursion_depth: 0,
+        };
+        let sphere = Mesh::Sphere {
+            radius: 5.0,
+            position: Vec3::new(0.0, 0.0, 0.0),
+        };
+        let intersection = sphere.intersect(&ray);
+        assert!(intersection.is_some());
+        let intersection = intersection.unwrap();
+        assert_eq!(intersection.depth, 5.0);
+    }
+
+    #[test]
+    fn test_internal_sphere_refraction() {
+        let mut scene = Scene::new();
+
+        let glass_sphere = Object {
+            mesh: Mesh::Sphere {
+                radius: 1.0,
+                position: Vec3::new(0.0, 0.0, 0.0),
+            },
+            material: Material::Glass { ior: 1.5 },
+        };
+
+        let solid_sphere = Object {
+            mesh: Mesh::Sphere {
+                radius: 1.0,
+                position: Vec3::new(3.0, 0.0, 0.0),
+            },
+            material: Material::Diffuse {
+                texture: Texture::Solid {
+                    color: Vec3::new(1.0, 0.0, 0.0),
+                },
+            },
+        };
+
+        let light = Light::Directional {
+            direction: Vec3::new(1.0, 0.0, 0.0),
+            color: Vec3::new(1.0, 1.0, 1.0),
+            power: 1.0,
+        };
+
+        scene.add_object(glass_sphere.clone());
+        scene.add_object(solid_sphere);
+        scene.add_light(light);
+
+        let ray = Ray {
+            origin: Vec3::new(0.0, 0.0, 0.0),
+            direction: Vec3::new(1.0, 0.0, 0.0),
+            recursion_depth: 0,
+        };
+
+        let intersection = glass_sphere.mesh.intersect(&ray);
+        assert!(intersection.is_some());
+
+        let intersection = intersection.unwrap();
+        let shaded = glass_sphere.material.shade(&scene, &intersection);
+        assert!(shaded.color.r() > 0.0 || shaded.color.g() > 0.0 || shaded.color.b() > 0.0);
+        assert!(shaded.color.a() == 1.0);
+    }
+}
+
 impl Material {
     pub fn shade(&self, scene: &Scene, intersection: &Intersection) -> ShadedIntersection {
         match self {
@@ -173,14 +252,20 @@ impl Material {
                         let light_ray: Ray = Ray {
                             origin: intersection.position + 0.001 * intersection.normal, // Offset to avoid self-intersection
                             direction: light_parameters.direction,
+                            recursion_depth: intersection.ray.recursion_depth + 1,
                         };
 
                         // Check for shadows
                         let shadow = scene
                             .intersect_ray(&light_ray)
-                            .map(|(intersection, _)| {
+                            .map(|(intersection, object)| {
                                 if intersection.depth < light_parameters.distance {
-                                    0.0
+                                    match object.material {
+                                        Material::Glass { .. } => {
+                                            1.0 // Glass materials don't cast shadows
+                                        }
+                                        _ => 0.0,
+                                    }
                                 } else {
                                     1.0
                                 }
@@ -196,13 +281,15 @@ impl Material {
                 });
                 let light_color = light_color / f32::consts::PI; // Normalize the amount of reflected light
 
-                let ambient_color = Vec3::new(0.03, 0.03, 0.03); // Ambient light contribution
+                let ambient_light = 0.1 * scene.background_color;
+                let ambient_light =
+                    Vec3::new(ambient_light.r(), ambient_light.g(), ambient_light.b());
 
                 ShadedIntersection {
                     depth: intersection.depth,
                     normal: intersection.normal,
                     color: Rgba::from_vec3(
-                        diffuse_color.element_mul(light_color + ambient_color),
+                        diffuse_color.element_mul(light_color + ambient_light),
                         1.0,
                     ),
                 }
@@ -223,7 +310,7 @@ impl Material {
 
                         // Calculate the specular contribution
                         let half_vector =
-                            (light_parameters.direction - intersection.ray_direction).normalize();
+                            (light_parameters.direction - intersection.ray.direction).normalize();
                         let specular_intensity = half_vector
                             .dot(intersection.normal)
                             .max(0.0)
@@ -240,14 +327,19 @@ impl Material {
                             let light_ray: Ray = Ray {
                                 origin: intersection.position + 0.001 * intersection.normal, // Offset to avoid self-intersection
                                 direction: light_parameters.direction,
+                                recursion_depth: intersection.ray.recursion_depth + 1,
                             };
 
-                            // Check for shadows
                             scene
                                 .intersect_ray(&light_ray)
-                                .map(|(intersection, _)| {
+                                .map(|(intersection, object)| {
                                     if intersection.depth < light_parameters.distance {
-                                        0.0
+                                        match object.material {
+                                            Material::Glass { .. } => {
+                                                1.0 // Glass materials don't cast shadows
+                                            }
+                                            _ => 0.0,
+                                        }
                                     } else {
                                         1.0
                                     }
@@ -264,7 +356,9 @@ impl Material {
                     },
                 );
 
-                let ambient_light = Vec3::new(0.03, 0.03, 0.03); // Ambient light contribution
+                let ambient_light = 0.1 * scene.background_color;
+                let ambient_light =
+                    Vec3::new(ambient_light.r(), ambient_light.g(), ambient_light.b());
 
                 let color = specular_light
                     + (ambient_light + diffuse_light / f32::consts::PI).element_mul(diffuse_color);
@@ -275,6 +369,117 @@ impl Material {
                     color: Rgba::from_vec3(color, 1.0),
                 }
             }
+            Material::Mirror => {
+                let reflected_ray = Ray {
+                    origin: intersection.position + 0.001 * intersection.normal, // Offset to avoid self-intersection
+                    direction: reflect(intersection.ray.direction, intersection.normal),
+                    recursion_depth: intersection.ray.recursion_depth + 1,
+                };
+
+                let reflection_color = (scene.cast_ray(&reflected_ray).color * 0.8).with_a(1.0);
+
+                ShadedIntersection {
+                    depth: intersection.depth,
+                    normal: intersection.normal,
+                    color: reflection_color,
+                }
+            }
+            Material::Glass { ior } => {
+                // Calculate the reflectance
+                let k_r = fresnel(intersection.ray.direction, intersection.normal, *ior);
+                let outside = intersection.ray.direction.dot(intersection.normal) < 0.0;
+
+                let refraction_color = if k_r < 1.0 {
+                    let bias = if outside { -0.001 } else { 0.001 };
+                    let refracted_ray = Ray {
+                        origin: intersection.position + bias * intersection.normal, // Offset to avoid self-intersection
+                        direction: refract(intersection.ray.direction, intersection.normal, *ior),
+                        recursion_depth: intersection.ray.recursion_depth + 1,
+                    };
+
+                    let refracted_color = scene.cast_ray(&refracted_ray).color;
+
+                    refracted_color
+                } else {
+                    // not needed, total internal reflection
+                    Rgba::BLACK
+                };
+
+                let reflected_ray = Ray {
+                    origin: intersection.position + 0.001 * intersection.normal, // Offset to avoid self-intersection
+                    direction: reflect(intersection.ray.direction, intersection.normal),
+                    recursion_depth: intersection.ray.recursion_depth + 1,
+                };
+
+                let reflection_color = scene.cast_ray(&reflected_ray).color * 0.8;
+
+                let color = reflection_color * k_r + refraction_color * (1.0 - k_r);
+                // let color = refraction_color;
+
+                ShadedIntersection {
+                    depth: intersection.depth,
+                    normal: intersection.normal,
+                    color: color.with_a(1.0),
+                }
+            } // _ => {
+              //     // For other materials, we can return a default color or handle them as needed.
+              //     ShadedIntersection {
+              //         depth: intersection.depth,
+              //         normal: intersection.normal,
+              //         color: Rgba::WHITE.with_a(1.0),
+              //     }
+              // }
         }
+    }
+}
+
+fn reflect(incident_dir: Vec3, normal_dir: Vec3) -> Vec3 {
+    incident_dir - 2.0 * incident_dir.dot(normal_dir) * normal_dir
+}
+
+fn fresnel(incident_dir: Vec3, normal_dir: Vec3, ior: f32) -> f32 {
+    let cos_i = incident_dir.dot(normal_dir);
+    let mut eta_i = 1.0;
+    let mut eta_t = ior;
+
+    if cos_i > 0.0 {
+        std::mem::swap(&mut eta_i, &mut eta_t);
+    }
+
+    let sin_t = eta_i / eta_t * (1.0 - cos_i * cos_i).sqrt();
+
+    if sin_t >= 1.0 {
+        return 1.0; // Total internal reflection
+    } else {
+        let cos_t = (1.0 - sin_t * sin_t).sqrt();
+        let cos_i = cos_i.abs();
+        let r_s = ((eta_i * cos_i - eta_t * cos_t) / (eta_i * cos_i + eta_t * cos_t)).powi(2);
+        let r_p = ((eta_i * cos_t - eta_t * cos_i) / (eta_i * cos_t + eta_t * cos_i)).powi(2);
+        return (r_s + r_p) / 2.0; // Average of s and p polarization
+    }
+}
+
+fn refract(incident_dir: Vec3, normal_dir: Vec3, ior: f32) -> Vec3 {
+    let mut n_refr = normal_dir;
+    let mut cos_i = incident_dir.dot(n_refr);
+    let mut eta_i = 1.0;
+    let mut eta_t = ior;
+
+    if cos_i < 0.0 {
+        // we are outside the surface, we want cos(theta) to be positive
+        cos_i = -cos_i; // Ensure cos_i is positive
+    } else {
+        // we are inside the surface, cos(theta) is already positive but reverse normal direction
+        n_refr = -n_refr;
+        std::mem::swap(&mut eta_i, &mut eta_t);
+    }
+
+    let sin_t = eta_i / eta_t * (1.0 - cos_i * cos_i).sqrt();
+
+    if sin_t >= 1.0 {
+        return Vec3::ZERO; // Total internal reflection
+    } else {
+        let cos_t = (1.0 - sin_t * sin_t).sqrt();
+        return (eta_i / eta_t) * incident_dir + (eta_i / eta_t * cos_i - cos_t) * n_refr;
     }
 }

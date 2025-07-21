@@ -53,6 +53,7 @@ impl Camera {
         Ray {
             origin: self.position,
             direction: direction.normalize(),
+            recursion_depth: 0,
         }
     }
 }

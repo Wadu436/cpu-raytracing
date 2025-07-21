@@ -7,3 +7,4 @@ edition = "2024"
 cpu-rt-image = { version = "0.1.0", path = "../image" }
 cpu-rt-math = { version = "0.1.0", path = "../math" }
 cpu-rt-rendering = { version = "0.1.0", path = "../rendering" }
+rand = "0.9.2"

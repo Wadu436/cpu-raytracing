@@ -2,7 +2,7 @@ RT FEATURES:
 
 - ~~Shadows~~
 - ~~Lights~~
-- Cone lights
+- ~~Cone lights~~
 - Reflections
 - Refractions
 - Skybox

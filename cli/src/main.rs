@@ -1,5 +1,5 @@
 use cpu_rt_image::{Format, Surface};
-use cpu_rt_math::Vec3;
+use cpu_rt_math::{Rgba, Vec3};
 use cpu_rt_rendering::{AntiAliasingMode, Camera, RenderOptions};
 
 mod scenes;
@@ -8,11 +8,15 @@ fn main() {
     let mut surface = Surface::new(1280, 720);
     // let mut surface = Surface::new(1920, 1080);
 
-    let scene = scenes::one_ball();
+    let background_color = (Rgba::new(0.4, 0.7, 0.95, 1.0) * 1.0).with_a(1.0);
+
+    let scene = scenes::random_balls();
+
+    let scene = scene.with_background_color(background_color);
     // let scene = scenes::balls();
 
     let camera = Camera::look_at(
-        Vec3::new(0.0, 5.0, 10.0),
+        Vec3::new(1.0, 3.0, 10.0),
         Vec3::new(0.0, 0.0, 0.0), // Look at the spheres
         Vec3::Y,
         surface.width() as f32 / surface.height() as f32,

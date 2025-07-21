@@ -1,5 +1,6 @@
 use cpu_rt_math::{Vec2, Vec3};
 
+#[derive(Debug, Clone)]
 pub enum Texture {
     Solid { color: Vec3 },
     Checkerboard { color: Vec3 },

@@ -1,5 +1,5 @@
 use cpu_rt_image::Surface;
-use cpu_rt_math::{Rgba, Vec2};
+use cpu_rt_math::{Rgba, Vec2, Vec3};
 
 use crate::{
     Object,
@@ -79,6 +79,7 @@ impl RenderOptions {
 pub struct Scene {
     objects: Vec<Object>,
     lights: Vec<Light>,
+    pub(crate) background_color: Rgba,
 }
 
 impl Default for Scene {
@@ -92,6 +93,7 @@ impl Scene {
         Scene {
             objects: Vec::new(),
             lights: Vec::new(),
+            background_color: Rgba::BLACK, // Default background color
         }
     }
 
@@ -101,6 +103,11 @@ impl Scene {
 
     pub fn add_light(&mut self, light: Light) {
         self.lights.push(light);
+    }
+
+    pub fn with_background_color(mut self, color: Rgba) -> Self {
+        self.background_color = color;
+        self
     }
 
     pub fn objects(&self) -> &[Object] {
@@ -134,21 +141,22 @@ impl Scene {
                     let ray = camera.get_ray(adjusted_ndc_x, adjusted_ndc_y);
 
                     // Check for intersection with objects in the scene
-                    if let Some(shaded) = self.cast_ray(&ray) {
-                        if options.render_depth {
-                            // Use depth as color
-                            let depth_color = Rgba::splat(shaded.depth).with_a(1.0);
-                            acc + depth_color
-                        } else if options.render_normals {
-                            // Use normal as color
-                            let normal_color = Rgba::from_vec3(shaded.normal, 1.0);
-                            acc + normal_color
-                        } else {
-                            // Use shaded color
-                            acc + shaded.color
+                    let shaded = self.cast_ray(&ray);
+
+                    if options.render_depth {
+                        // Use depth as color
+                        if shaded.depth < 0.0 {
+                            return acc; // Skip if depth is negative (no intersection)
                         }
+                        let depth_color = Rgba::splat(shaded.depth).with_a(1.0);
+                        acc + depth_color
+                    } else if options.render_normals {
+                        // Use normal as color
+                        let normal_color = Rgba::from_vec3(shaded.normal, 1.0);
+                        acc + normal_color
                     } else {
-                        acc
+                        // Use shaded color
+                        acc + shaded.color
                     }
                 }) / aa_pattern.len() as f32;
 
@@ -201,6 +209,10 @@ impl Scene {
     }
 
     pub(crate) fn intersect_ray(&self, ray: &Ray) -> Option<(Intersection, &Object)> {
+        if ray.recursion_depth > 10 {
+            return None; // Limit recursion depth to avoid infinite loops
+        }
+
         let mut closest_intersection: Option<(Intersection, &Object)> = None;
 
         for object in &self.objects {
@@ -220,8 +232,13 @@ impl Scene {
     }
 
     // Intersect + shade the ray
-    pub(crate) fn cast_ray(&self, ray: &Ray) -> Option<ShadedIntersection> {
+    pub(crate) fn cast_ray(&self, ray: &Ray) -> ShadedIntersection {
         self.intersect_ray(ray)
             .map(|(intersection, object)| object.material.shade(self, &intersection))
+            .unwrap_or(ShadedIntersection {
+                depth: -1.0,
+                color: self.background_color,
+                normal: Vec3::ZERO,
+            })
     }
 }

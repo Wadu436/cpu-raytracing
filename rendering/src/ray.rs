@@ -1,8 +1,10 @@
 use cpu_rt_math::{Rgba, Vec2, Vec3};
 
+#[derive(Debug, Clone)]
 pub struct Ray {
     pub origin: Vec3,
     pub direction: Vec3,
+    pub recursion_depth: u32,
 }
 
 #[derive(Debug, Clone)]
@@ -11,7 +13,7 @@ pub struct Intersection {
     pub position: Vec3,
     pub normal: Vec3,
     pub uv: Vec2,
-    pub ray_direction: Vec3,
+    pub ray: Ray,
 }
 
 #[derive(Debug, Clone)]
