@@ -5,8 +5,8 @@ use cpu_rt_rendering::{AntiAliasingMode, Camera, RenderOptions};
 mod scenes;
 
 fn main() {
-    // let mut surface = Surface::new(1280, 720);
-    let mut surface = Surface::new(1920, 1080);
+    let mut surface = Surface::new(1280, 720);
+    // let mut surface = Surface::new(1920, 1080);
 
     let scene = scenes::one_ball();
     // let scene = scenes::balls();
@@ -23,7 +23,7 @@ fn main() {
         .render(
             &camera,
             &mut surface,
-            RenderOptions::new().anti_aliasing_mode(AntiAliasingMode::Four), // .render_normals(true),
+            RenderOptions::new().anti_aliasing_mode(AntiAliasingMode::None), // .render_normals(true),
         )
         .unwrap();
 

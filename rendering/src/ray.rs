@@ -11,6 +11,7 @@ pub struct Intersection {
     pub position: Vec3,
     pub normal: Vec3,
     pub uv: Vec2,
+    pub ray_direction: Vec3,
 }
 
 #[derive(Debug, Clone)]

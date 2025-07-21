@@ -1,10 +1,12 @@
 RT FEATURES:
 
-- Lights
-- Shadows
+- ~~Shadows~~
+- ~~Lights~~
+- Cone lights
 - Reflections
 - Refractions
 - Skybox
+- Soft Shadows
 - Path tracing + various optimizations
 - Simulate a real camera?
 

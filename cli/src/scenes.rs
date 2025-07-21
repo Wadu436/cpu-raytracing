@@ -1,5 +1,5 @@
 use cpu_rt_math::Vec3;
-use cpu_rt_rendering::{Light, Material, Mesh, Object, Scene};
+use cpu_rt_rendering::{Light, Material, Mesh, Object, Scene, Texture};
 
 #[allow(dead_code)]
 pub fn one_ball() -> Scene {
@@ -10,8 +10,11 @@ pub fn one_ball() -> Scene {
             radius: 1.0,
             position: Vec3::new(0.0, 1.0, 0.0),
         },
-        material: Material::Diffuse {
-            color: Vec3::new(0.8, 0.8, 0.8),
+        material: Material::BlinnPhong {
+            texture: Texture::Checkerboard {
+                color: Vec3::new(0.8, 0.8, 0.8),
+            },
+            shininess: 16.0,
         },
     });
 
@@ -23,21 +26,24 @@ pub fn one_ball() -> Scene {
             width: 10.0,
             length: 10.0,
         },
-        material: Material::Diffuse {
-            color: Vec3::new(0.8, 0.8, 0.8),
+        material: Material::BlinnPhong {
+            texture: Texture::Checkerboard {
+                color: Vec3::new(0.8, 0.8, 0.8),
+            },
+            shininess: 16.0,
         },
     });
 
     scene.add_light(Light {
         position: Vec3::new(2.0, 4.0, 1.0),
         color: Vec3::new(0.9, 0.4, 0.35),
-        power: 10.0,
+        power: 20.0,
     });
 
     scene.add_light(Light {
         position: Vec3::new(-2.0, 4.0, -1.5),
         color: Vec3::new(0.3, 0.3, 0.95),
-        power: 5.0,
+        power: 7.5,
     });
 
     scene
@@ -76,7 +82,9 @@ pub fn balls() -> Scene {
                 radius,
                 position: position + Vec3::new(0.0, -5.0, 10.0),
             },
-            material: Material::Diffuse { color },
+            material: Material::Diffuse {
+                texture: Texture::Checkerboard { color },
+            },
         });
     }
 

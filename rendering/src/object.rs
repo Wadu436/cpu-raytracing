@@ -1,8 +1,11 @@
+use core::f32;
+
 use cpu_rt_math::{Rgba, Vec2, Vec3};
 
 use crate::{
     Scene,
     ray::{Intersection, Ray, ShadedIntersection},
+    texture::Texture,
 };
 
 pub struct Object {
@@ -25,7 +28,8 @@ pub enum Mesh {
 }
 
 pub enum Material {
-    Diffuse { color: Vec3 },
+    Diffuse { texture: Texture },
+    BlinnPhong { texture: Texture, shininess: f32 },
 }
 
 impl Mesh {
@@ -61,6 +65,7 @@ impl Mesh {
                         position: intersection_point,
                         normal,
                         uv: Vec2::new(u, v),
+                        ray_direction: ray.direction,
                     })
                 } else {
                     None
@@ -107,6 +112,7 @@ impl Mesh {
                     position: intersection_point,
                     normal: plane_normal,
                     uv: Vec2::new(u, v),
+                    ray_direction: ray.direction,
                 })
             }
         }
@@ -154,9 +160,8 @@ impl Mesh {
 impl Material {
     pub fn shade(&self, scene: &Scene, intersection: &Intersection) -> ShadedIntersection {
         match self {
-            Material::Diffuse { color } => {
-                let diffuse_color =
-                    0.75_f32 * *color + 0.25_f32 * checkerboard_pattern(intersection);
+            Material::Diffuse { texture } => {
+                let diffuse_color = texture.sample(intersection.uv);
 
                 // Calculate lighting contribution
                 let light_color = scene.lights().iter().fold(Vec3::ZERO, |acc, light| {
@@ -194,6 +199,7 @@ impl Material {
 
                     light_intensity * light.color * light.power / light_distance_squared + acc
                 });
+                let light_color = light_color / f32::consts::PI; // Normalize the amount of reflected light
 
                 let ambient_color = Vec3::new(0.03, 0.03, 0.03); // Ambient light contribution
 
@@ -206,17 +212,77 @@ impl Material {
                     ),
                 }
             }
+            Material::BlinnPhong { texture, shininess } => {
+                let diffuse_color = texture.sample(intersection.uv);
+
+                // Calculate lighting contribution
+                let (diffuse_light, specular_light) = scene.lights().iter().fold(
+                    (Vec3::ZERO, Vec3::ZERO),
+                    |(diffuse_acc, specular_acc), light| {
+                        // distance to the light
+                        let mut light_direction = light.position - intersection.position;
+                        let light_distance_squared = light_direction.dot(light_direction);
+                        let light_distance = light_distance_squared.sqrt();
+                        light_direction /= light_distance; // Normalize the direction
+
+                        let light_intensity = light_direction.dot(intersection.normal);
+
+                        let diffuse = light_intensity * light.color * light.power
+                            / (light_distance_squared * f32::consts::PI);
+
+                        // Calculate the specular contribution
+                        let half_vector =
+                            (light_direction - intersection.ray_direction).normalize();
+                        let specular_intensity = half_vector
+                            .dot(intersection.normal)
+                            .max(0.0)
+                            .powf(*shininess);
+
+                        let specular = specular_intensity * light.color * light.power
+                            / (light_distance_squared * f32::consts::PI);
+
+                        let specular = (shininess + 8.0) * specular / (8.0 * f32::consts::PI); // Normalize the specular contribution
+
+                        let shadow = if light_intensity > 0.0 || specular_intensity > 0.0 {
+                            // Trace a new ray towards the light
+                            let light_ray: Ray = Ray {
+                                origin: intersection.position + 0.001 * intersection.normal, // Offset to avoid self-intersection
+                                direction: light_direction,
+                            };
+
+                            // Check for shadows
+                            scene
+                                .intersect_ray(&light_ray)
+                                .map(|(intersection, _)| {
+                                    if intersection.depth < light_distance {
+                                        0.0
+                                    } else {
+                                        1.0
+                                    }
+                                })
+                                .unwrap_or(1.0)
+                        } else {
+                            0.0
+                        };
+
+                        (
+                            shadow * diffuse + diffuse_acc,
+                            shadow * specular + specular_acc,
+                        )
+                    },
+                );
+
+                let ambient_light = Vec3::new(0.03, 0.03, 0.03); // Ambient light contribution
+
+                let color =
+                    specular_light + (ambient_light + diffuse_light).element_mul(diffuse_color);
+
+                ShadedIntersection {
+                    depth: intersection.depth,
+                    normal: intersection.normal,
+                    color: Rgba::from_vec3(color, 1.0),
+                }
+            }
         }
-    }
-}
-
-fn checkerboard_pattern(intersection: &Intersection) -> Vec3 {
-    let horizontal_checkerboard_index = (intersection.uv.x() * 10.0) as usize % 2;
-    let vertical_checkerboard_index = (intersection.uv.y() * 10.0) as usize % 2;
-
-    if ((horizontal_checkerboard_index + vertical_checkerboard_index) % 2) == 0 {
-        Vec3::new(1.0, 1.0, 1.0) // White
-    } else {
-        Vec3::new(0.0, 0.0, 0.0) // Black
     }
 }
