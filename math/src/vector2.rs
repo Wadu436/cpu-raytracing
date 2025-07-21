@@ -92,6 +92,14 @@ impl Mul<f32> for Vec2 {
     }
 }
 
+impl Mul<Vec2> for f32 {
+    type Output = Vec2;
+    #[inline]
+    fn mul(self, other: Vec2) -> Vec2 {
+        Vec2::new(self * other.x(), self * other.y())
+    }
+}
+
 impl Div<f32> for Vec2 {
     type Output = Vec2;
     #[inline]

@@ -1,14 +1,14 @@
 use core::f32;
 
-use cpu_rt_math::Vec3;
-use cpu_rt_rendering::{Light, Material, Mesh, Object, Scene, Texture};
-use rand::{
-    Rng, SeedableRng,
-    rngs::{SmallRng, ThreadRng},
+use cpu_rt_math::{Vec2, Vec3};
+use cpu_rt_rendering::{
+    Light, Material, Object, Scene, Texture,
+    mesh::{self, Vertex},
 };
+use rand::{Rng, SeedableRng, rngs::SmallRng};
 
 #[allow(dead_code)]
-pub fn one_ball() -> Scene {
+pub fn test_scene() -> Scene {
     let mut scene = Scene::new();
 
     // scene.add_object(Object {
@@ -24,44 +24,23 @@ pub fn one_ball() -> Scene {
     // });
 
     scene.add_object(Object {
-        mesh: Mesh::Sphere {
-            radius: 1.0,
-            position: Vec3::new(-1.5, 1.0, 0.0),
-        },
-        material: Material::BlinnPhong {
-            texture: Texture::Checkerboard {
-                color: Vec3::new(0.8, 0.8, 0.8),
-            },
-            shininess: 16.0,
-        },
-        // material: Material::Diffuse {
-        //     texture: Texture::Checkerboard {
-        //         color: Vec3::new(0.8, 0.8, 0.8),
-        //     },
-        // },
-    });
-
-    scene.add_object(Object {
-        mesh: Mesh::Sphere {
-            radius: 1.0,
-            position: Vec3::new(1.5, 1.0, 0.0),
-        },
-        material: Material::Glass { ior: 1.3 },
-        // material: Material::Diffuse {
-        //     texture: Texture::Checkerboard {
-        //         color: Vec3::new(0.8, 0.8, 0.8),
-        //     },
-        // },
-    });
-
-    scene.add_object(Object {
-        mesh: Mesh::Plane {
-            origin: Vec3::ZERO,
-            x_dir: Vec3::new(1.0, 0.0, 0.0),
-            y_dir: Vec3::new(0.0, 0.0, -1.0),
-            width: 10.0,
-            length: 10.0,
-        },
+        mesh: mesh::triangle_mesh(
+            vec![
+                Vertex {
+                    position: Vec3::new(-1.0, 0.0, -5.0),
+                    uv: Vec2::new(0.0, 0.0),
+                },
+                Vertex {
+                    position: Vec3::new(1.0, 0.0, -5.0),
+                    uv: Vec2::new(1.0, 0.0),
+                },
+                Vertex {
+                    position: Vec3::new(0.0, 1.0, -5.0),
+                    uv: Vec2::new(0.5, 1.0),
+                },
+            ],
+            vec![0, 1, 2],
+        ),
         material: Material::BlinnPhong {
             texture: Texture::Checkerboard {
                 color: Vec3::new(0.0, 0.8, 0.8),
@@ -70,16 +49,36 @@ pub fn one_ball() -> Scene {
         },
     });
 
-    scene.add_object(Object {
-        mesh: Mesh::Plane {
-            origin: Vec3::new(0.0, 0.0, -5.0),
-            x_dir: Vec3::X,
-            y_dir: Vec3::Y,
-            width: 10.0,
-            length: 10.0,
-        },
-        material: Material::Mirror,
-    });
+    // scene.add_object(Object {
+    //     mesh: mesh::sphere(Vec3::new(-1.5, 1.0, 0.0), 1.0),
+    //     material: Material::BlinnPhong {
+    //         texture: Texture::Checkerboard {
+    //             color: Vec3::new(0.8, 0.8, 0.8),
+    //         },
+    //         shininess: 16.0,
+    //     },
+    // });
+
+    // scene.add_object(Object {
+    //     mesh: mesh::sphere(Vec3::new(1.5, 1.0, 0.0), 1.0),
+
+    //     material: Material::Glass { ior: 1.3 },
+    // });
+
+    // scene.add_object(Object {
+    //     mesh: mesh::plane(Vec3::ZERO, Vec3::X, -Vec3::Z, 10.0, 10.0),
+    //     material: Material::BlinnPhong {
+    //         texture: Texture::Checkerboard {
+    //             color: Vec3::new(0.0, 0.8, 0.8),
+    //         },
+    //         shininess: 16.0,
+    //     },
+    // });
+
+    // scene.add_object(Object {
+    //     mesh: mesh::plane(Vec3::new(0.0, 0.0, -5.0), Vec3::X, Vec3::Y, 10.0, 10.0),
+    //     material: Material::Mirror,
+    // });
 
     scene.add_light(Light::Directional {
         direction: Vec3::new(0.0, -1.0, -0.0).normalize(),
@@ -98,6 +97,69 @@ pub fn one_ball() -> Scene {
     //     color: Vec3::new(0.3, 0.3, 0.95),
     //     power: 7.5,
     // });
+    scene.add_light(Light::Cone {
+        position: Vec3::new(-2.0, 4.0, -1.5),
+        color: Vec3::new(0.3, 0.3, 0.95),
+        power: 7.5,
+        direction: (Vec3::new(0.0, 1.0, 0.0) - Vec3::new(-2.0, 4.0, -1.5)).normalize(),
+        angle: f32::consts::FRAC_PI_4,
+    });
+
+    scene
+}
+
+#[allow(dead_code)]
+pub fn one_ball() -> Scene {
+    let mut scene = Scene::new();
+
+    scene.add_object(Object {
+        mesh: mesh::sphere(Vec3::new(-1.5, 1.0, 0.0), 1.0),
+        material: Material::BlinnPhong {
+            texture: Texture::Checkerboard {
+                color: Vec3::new(0.8, 0.8, 0.8),
+            },
+            shininess: 16.0,
+        },
+    });
+
+    scene.add_object(Object {
+        mesh: mesh::sphere(Vec3::new(1.5, 1.0, 0.0), 1.0),
+
+        material: Material::Glass { ior: 1.3 },
+    });
+
+    scene.add_object(Object {
+        mesh: mesh::plane(Vec3::ZERO, Vec3::X, -Vec3::Z, 10.0, 10.0),
+        material: Material::BlinnPhong {
+            texture: Texture::Checkerboard {
+                color: Vec3::new(0.0, 0.8, 0.8),
+            },
+            shininess: 16.0,
+        },
+    });
+
+    scene.add_object(Object {
+        mesh: mesh::plane(Vec3::new(0.0, 0.0, -5.0), Vec3::X, Vec3::Y, 10.0, 10.0),
+        material: Material::Mirror,
+    });
+
+    scene.add_light(Light::Directional {
+        direction: Vec3::new(0.0, -1.0, -0.0).normalize(),
+        color: Vec3::new(1.0, 1.0, 1.0),
+        power: 0.1,
+    });
+
+    scene.add_light(Light::Point {
+        position: Vec3::new(2.0, 4.0, 1.0),
+        color: Vec3::new(0.9, 0.4, 0.35),
+        power: 20.0,
+    });
+
+    scene.add_light(Light::Point {
+        position: Vec3::new(-3.0, 5.0, -1.5),
+        color: Vec3::new(0.3, 0.3, 0.95),
+        power: 7.5,
+    });
     scene.add_light(Light::Cone {
         position: Vec3::new(-2.0, 4.0, -1.5),
         color: Vec3::new(0.3, 0.3, 0.95),
@@ -138,10 +200,7 @@ pub fn balls() -> Scene {
 
     for (position, radius, color) in spheres {
         scene.add_object(Object {
-            mesh: Mesh::Sphere {
-                radius,
-                position: position + Vec3::new(0.0, -5.0, 10.0),
-            },
+            mesh: mesh::sphere(position + Vec3::new(0.0, -5.0, 10.0), radius),
             material: Material::Diffuse {
                 texture: Texture::Checkerboard { color },
             },
@@ -163,6 +222,7 @@ pub fn balls() -> Scene {
     scene
 }
 
+#[allow(dead_code)]
 pub fn random_balls() -> Scene {
     let mut scene = cpu_rt_rendering::Scene::new();
 
@@ -206,7 +266,7 @@ pub fn random_balls() -> Scene {
         };
 
         scene.add_object(Object {
-            mesh: Mesh::Sphere { radius, position },
+            mesh: mesh::sphere(position, radius),
             material,
         });
 
