@@ -165,26 +165,21 @@ impl Material {
 
                 // Calculate lighting contribution
                 let light_color = scene.lights().iter().fold(Vec3::ZERO, |acc, light| {
-                    // distance to the light
-                    let mut light_direction = light.position - intersection.position;
-                    let light_distance_squared = light_direction.dot(light_direction);
-                    let light_distance = light_distance_squared.sqrt();
-                    light_direction /= light_distance; // Normalize the direction
+                    let light_parameters = light.calculate_parameters(intersection.position);
 
-                    let light_intensity = light_direction.dot(intersection.normal);
-
+                    let light_intensity = light_parameters.direction.dot(intersection.normal);
                     let light_intensity = if light_intensity > 0.0 {
                         // Trace a new ray towards the light
                         let light_ray: Ray = Ray {
                             origin: intersection.position + 0.001 * intersection.normal, // Offset to avoid self-intersection
-                            direction: light_direction,
+                            direction: light_parameters.direction,
                         };
 
                         // Check for shadows
                         let shadow = scene
                             .intersect_ray(&light_ray)
                             .map(|(intersection, _)| {
-                                if intersection.depth < light_distance {
+                                if intersection.depth < light_parameters.distance {
                                     0.0
                                 } else {
                                     1.0
@@ -197,7 +192,7 @@ impl Material {
                         0.0
                     };
 
-                    light_intensity * light.color * light.power / light_distance_squared + acc
+                    light_intensity * light_parameters.color * light_parameters.power + acc
                 });
                 let light_color = light_color / f32::consts::PI; // Normalize the amount of reflected light
 
@@ -219,27 +214,24 @@ impl Material {
                 let (diffuse_light, specular_light) = scene.lights().iter().fold(
                     (Vec3::ZERO, Vec3::ZERO),
                     |(diffuse_acc, specular_acc), light| {
-                        // distance to the light
-                        let mut light_direction = light.position - intersection.position;
-                        let light_distance_squared = light_direction.dot(light_direction);
-                        let light_distance = light_distance_squared.sqrt();
-                        light_direction /= light_distance; // Normalize the direction
+                        let light_parameters = light.calculate_parameters(intersection.position);
 
-                        let light_intensity = light_direction.dot(intersection.normal);
+                        let light_intensity = light_parameters.direction.dot(intersection.normal);
 
-                        let diffuse = light_intensity * light.color * light.power
-                            / (light_distance_squared * f32::consts::PI);
+                        let diffuse =
+                            light_intensity * light_parameters.color * light_parameters.power;
 
                         // Calculate the specular contribution
                         let half_vector =
-                            (light_direction - intersection.ray_direction).normalize();
+                            (light_parameters.direction - intersection.ray_direction).normalize();
                         let specular_intensity = half_vector
                             .dot(intersection.normal)
                             .max(0.0)
                             .powf(*shininess);
 
-                        let specular = specular_intensity * light.color * light.power
-                            / (light_distance_squared * f32::consts::PI);
+                        let specular =
+                            specular_intensity * light_parameters.color * light_parameters.power
+                                / (f32::consts::PI);
 
                         let specular = (shininess + 8.0) * specular / (8.0 * f32::consts::PI); // Normalize the specular contribution
 
@@ -247,14 +239,14 @@ impl Material {
                             // Trace a new ray towards the light
                             let light_ray: Ray = Ray {
                                 origin: intersection.position + 0.001 * intersection.normal, // Offset to avoid self-intersection
-                                direction: light_direction,
+                                direction: light_parameters.direction,
                             };
 
                             // Check for shadows
                             scene
                                 .intersect_ray(&light_ray)
                                 .map(|(intersection, _)| {
-                                    if intersection.depth < light_distance {
+                                    if intersection.depth < light_parameters.distance {
                                         0.0
                                     } else {
                                         1.0
@@ -274,8 +266,8 @@ impl Material {
 
                 let ambient_light = Vec3::new(0.03, 0.03, 0.03); // Ambient light contribution
 
-                let color =
-                    specular_light + (ambient_light + diffuse_light).element_mul(diffuse_color);
+                let color = specular_light
+                    + (ambient_light + diffuse_light / f32::consts::PI).element_mul(diffuse_color);
 
                 ShadedIntersection {
                     depth: intersection.depth,

@@ -1,3 +1,5 @@
+use core::f32;
+
 use cpu_rt_math::Vec3;
 use cpu_rt_rendering::{Light, Material, Mesh, Object, Scene, Texture};
 
@@ -16,6 +18,11 @@ pub fn one_ball() -> Scene {
             },
             shininess: 16.0,
         },
+        // material: Material::Diffuse {
+        //     texture: Texture::Checkerboard {
+        //         color: Vec3::new(0.8, 0.8, 0.8),
+        //     },
+        // },
     });
 
     scene.add_object(Object {
@@ -34,16 +41,29 @@ pub fn one_ball() -> Scene {
         },
     });
 
-    scene.add_light(Light {
+    scene.add_light(Light::Directional {
+        direction: Vec3::new(0.0, -1.0, -0.0).normalize(),
+        color: Vec3::new(1.0, 1.0, 1.0),
+        power: 0.1,
+    });
+
+    scene.add_light(Light::Point {
         position: Vec3::new(2.0, 4.0, 1.0),
         color: Vec3::new(0.9, 0.4, 0.35),
         power: 20.0,
     });
 
-    scene.add_light(Light {
+    // scene.add_light(Light::Point {
+    //     position: Vec3::new(-2.0, 4.0, -1.5),
+    //     color: Vec3::new(0.3, 0.3, 0.95),
+    //     power: 7.5,
+    // });
+    scene.add_light(Light::Cone {
         position: Vec3::new(-2.0, 4.0, -1.5),
         color: Vec3::new(0.3, 0.3, 0.95),
         power: 7.5,
+        direction: (Vec3::new(0.0, 1.0, 0.0) - Vec3::new(-2.0, 4.0, -1.5)).normalize(),
+        angle: f32::consts::FRAC_PI_4,
     });
 
     scene
@@ -88,13 +108,13 @@ pub fn balls() -> Scene {
         });
     }
 
-    scene.add_light(Light {
+    scene.add_light(Light::Point {
         position: Vec3::new(-15.0, 30.0, 0.0),
         color: Vec3::new(0.5, 0.5, 0.9),
         power: 600.0,
     });
 
-    scene.add_light(Light {
+    scene.add_light(Light::Point {
         position: Vec3::new(15.0, 30.0, 0.0),
         color: Vec3::new(0.9, 0.5, 0.5),
         power: 600.0,
